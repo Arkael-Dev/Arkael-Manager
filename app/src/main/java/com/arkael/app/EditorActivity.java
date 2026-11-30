@@ -512,7 +512,7 @@ public class EditorActivity extends AppCompatActivity {
         tvStatus.setText("Mengekspor " + job.displayName + "...");
         lastFfmpegLog = "";
         try {
-            FFmpegKit.executeAsync(job.args,
+            FFmpegKit.executeWithArgumentsAsync(job.args,
                     session -> {
                         if (ReturnCode.isSuccess(session.getReturnCode())) {
                             saveToGalleryAsync(job);
