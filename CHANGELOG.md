@@ -14,6 +14,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- Editor Video: export akhirnya bisa jalan. Penyebabnya ketemu dari screenshot error user: `NoClassDefFoundError: com/arthenica/smartexception/java/Exceptions` — POM fork ffmpeg-kit tidak mendeklarasikan dependensinya, sehingga kelas itu tidak ikut ter-package. Ditambahkan eksplisit `com.arthenica:smart-exception-java:0.2.1` di build.gradle. Semua fitur edit (trim/split/merge/speed/filter) ikut jalan karena semuanya lewat export FFmpeg.
 - Editor Video: export tidak lagi force-close. Perintah FFmpeg kini dikirim sebagai array argumen (tanpa parsing string yang rawan salah kutip), pemanggilan FFmpeg dibungkus try/catch sehingga kalau library native gagal dimuat aplikasi tetap hidup dan menampilkan penyebabnya, dan kalau export gagal karena video-nya, pesan error FFmpeg terakhir ikut ditampilkan di layar.
 - Editor Video: preview video tidak lagi force-close saat diputar. Pemutar diganti dari VideoView ke ExoPlayer (sudah dipakai aplikasi untuk pemutar YouTube) — kalau ada video yang tidak bisa diputar, muncul pesan error, aplikasi tetap jalan.
 

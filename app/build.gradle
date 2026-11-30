@@ -75,4 +75,10 @@ dependencies {
     // dev.ffmpegkit-maintained — paket & API sama (com.arthenica.ffmpegkit).
     // Varian -gpl dipakai supaya encoder libx264 tersedia (aplikasi ini GPL-3.0).
     implementation 'dev.ffmpegkit-maintained:ffmpeg-kit-full-gpl:8.1.7'
+    // WAJIB: POM fork di atas tidak mendeklarasikan dependensi apa pun,
+    // sehingga kelas com.arthenica.smartexception.java.Exceptions yang dipakai
+    // FFmpegKit tidak ikut ter-package dan export crash NoClassDefFoundError
+    // di HP. Ditambahkan eksplisit di sini (satu-satunya dependensi Java
+    // ffmpeg-kit; sisanya sudah dibundel di dalam AAR).
+    implementation 'com.arthenica:smart-exception-java:0.2.1'
 }
