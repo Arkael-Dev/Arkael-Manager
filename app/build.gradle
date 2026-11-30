@@ -68,4 +68,11 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer-dash:1.4.1'
     implementation 'androidx.media3:media3-ui:1.4.1'
     implementation 'androidx.media3:media3-session:1.4.1'
+
+    // --- Video editor (Phase 1: trim/split/merge/speed/filter) ---
+    // NOTE: upstream com.arthenica:ffmpeg-kit sudah pensiun dan binarinya
+    // dihapus dari Maven Central (April 2025), jadi pakai fork terpelihara
+    // dev.ffmpegkit-maintained — paket & API sama (com.arthenica.ffmpegkit).
+    // Varian -gpl dipakai supaya encoder libx264 tersedia (aplikasi ini GPL-3.0).
+    implementation 'dev.ffmpegkit-maintained:ffmpeg-kit-full-gpl:8.1.7'
 }

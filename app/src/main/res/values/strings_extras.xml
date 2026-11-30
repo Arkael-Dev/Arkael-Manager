@@ -27,4 +27,6 @@
     <string name="ax_ch_update">App updates</string>
     <string name="ax_card_anime_sub">Ad-free browser</string>
     <string name="ax_card_settings_sub">Language, donation, updates</string>
+    <string name="ax_card_editor">Editor Video</string>
+    <string name="ax_card_editor_sub">Potong, gabung, kecepatan &amp; filter warna</string>
 </resources>

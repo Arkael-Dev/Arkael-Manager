@@ -36,6 +36,8 @@ final class ExtrasEntry {
 
             card(a, col, R.drawable.ic_play_circle, R.drawable.bg_ic_red, "#FF4444",
                     a.getString(R.string.ax_card_anime), a.getString(R.string.ax_card_anime_sub), AnimeHubActivity.class);
+            card(a, col, R.drawable.ic_movie, R.drawable.bg_ic_orange, "#FF6B35",
+                    a.getString(R.string.ax_card_editor), a.getString(R.string.ax_card_editor_sub), EditorActivity.class);
             card(a, col, R.drawable.ic_cpu, R.drawable.bg_ic_cyan, "#00E5FF",
                     a.getString(R.string.ax_settings), a.getString(R.string.ax_card_settings_sub), AppSettingsActivity.class);
         } catch (Exception ignored) {

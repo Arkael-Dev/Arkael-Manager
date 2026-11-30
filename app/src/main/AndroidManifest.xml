@@ -19,6 +19,11 @@
     <!-- Izin Notifikasi (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Izin baca video untuk Editor Video (Android 13+ pakai READ_MEDIA_VIDEO) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+
         <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
@@ -72,6 +77,8 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"/>
         <activity android:name=".AnimeHubActivity" android:exported="false" android:label="Anime"/>
         <activity android:name=".AppSettingsActivity" android:exported="false" android:label="Settings"/>
+        <activity android:name=".EditorActivity" android:exported="false" android:label="Editor Video"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
         <service android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false" android:exported="false">
             <meta-data android:name="autoStoreLocales" android:value="true"/>

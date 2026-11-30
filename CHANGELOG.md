@@ -11,6 +11,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 **Settings** - glass style, icon color theme, background color.
 
+## [Unreleased]
+
+### Added
+- Editor Video (Phase 1, ala CapCut): potong (trim), bagi (split), gabung (merge), kecepatan 0.5x–2x, dan filter warna (Normal, Hangat, Dingin, Hitam-Putih, Vivid). Hasil tersimpan di Movies/ArkaelManager. Render memakai FFmpeg (ffmpeg-kit).
+
 ## [3.0] - 2026-10-20
 
 ### Changed

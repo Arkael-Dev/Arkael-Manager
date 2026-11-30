@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Editor Video — Phase 1: trim, split, merge, kecepatan, filter warna. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0A0D12"
+    android:overScrollMode="never"
+    android:requiresFadingEdge="vertical"
+    android:fadingEdgeLength="40dp">
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView android:id="@+id/btn_back"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="←" android:textColor="#FFFFFF" android:textSize="24sp"
+        android:paddingBottom="8dp" android:clickable="true" android:focusable="true"/>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Editor Video" android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="TRIM • SPLIT • MERGE • SPEED • FILTER" android:textColor="#8B95A3"
+        android:textSize="10sp" android:letterSpacing="0.12" android:layout_marginBottom="12dp"/>
+
+    <!-- Preview -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_card_rounded"
+        android:padding="10dp" android:layout_marginBottom="12dp">
+        <VideoView android:id="@+id/video_view"
+            android:layout_width="match_parent" android:layout_height="210dp"
+            android:background="#000000"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:layout_marginTop="8dp">
+            <Button android:id="@+id/btn_play_pause"
+                android:layout_width="wrap_content" android:layout_height="44dp"
+                android:text="▶ Putar" android:textColor="#FFFFFF"
+                android:backgroundTint="#1A212B" android:enabled="false"/>
+            <TextView android:id="@+id/tv_position"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="0:00 / 0:00" android:textColor="#8B95A3" android:textSize="12sp"
+                android:gravity="end"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <Button android:id="@+id/btn_pick_video"
+        android:layout_width="match_parent" android:layout_height="52dp"
+        android:text="Pilih Video" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold"
+        android:backgroundTint="#FF6B35" android:layout_marginBottom="6dp"/>
+    <TextView android:id="@+id/tv_video_info"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Belum ada video dipilih" android:textColor="#8B95A3" android:textSize="12sp"
+        android:layout_marginBottom="12dp"/>
+
+    <!-- Trim + Split -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_card_rounded"
+        android:padding="14dp" android:layout_marginBottom="12dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="POTONG (TRIM)" android:textColor="#00E5FF" android:textSize="11sp"
+            android:textStyle="bold" android:letterSpacing="0.12" android:drawableStart="@drawable/bar_cyan"
+            android:drawablePadding="8dp" android:layout_marginBottom="10dp"/>
+        <TextView android:id="@+id/tv_start_label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Awal: 0:00" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"/>
+        <SeekBar android:id="@+id/sb_start"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="100" android:progress="0"
+            android:progressTint="#FF6B35" android:thumbTint="#FFFFFF" android:enabled="false"/>
+        <TextView android:id="@+id/tv_end_label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Akhir: 0:00" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"
+            android:layout_marginTop="8dp"/>
+        <SeekBar android:id="@+id/sb_end"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="100" android:progress="100"
+            android:progressTint="#FF6B35" android:thumbTint="#FFFFFF" android:enabled="false"/>
+        <Button android:id="@+id/btn_split"
+            android:layout_width="match_parent" android:layout_height="48dp"
+            android:text="✂ Bagi di posisi putar" android:textColor="#FFFFFF" android:textSize="14sp"
+            android:backgroundTint="#1A212B" android:enabled="false" android:layout_marginTop="8dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Split mengekspor 2 klip: sebelum dan sesudah posisi putar (di dalam area trim)."
+            android:textColor="#8B95A3" android:textSize="11sp" android:layout_marginTop="6dp"/>
+    </LinearLayout>
+
+    <!-- Merge -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_card_rounded"
+        android:padding="14dp" android:layout_marginBottom="12dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="GABUNG (MERGE)" android:textColor="#FF6B35" android:textSize="11sp"
+            android:textStyle="bold" android:letterSpacing="0.12" android:drawableStart="@drawable/bar_orange"
+            android:drawablePadding="8dp" android:layout_marginBottom="10dp"/>
+        <Button android:id="@+id/btn_add_clip"
+            android:layout_width="match_parent" android:layout_height="48dp"
+            android:text="＋ Tambah Klip" android:textColor="#FFFFFF" android:textSize="14sp"
+            android:backgroundTint="#1A212B" android:enabled="false"/>
+        <TextView android:id="@+id/tv_clip_list"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="1. —" android:textColor="#8B95A3" android:textSize="12sp"
+            android:layout_marginTop="8dp"/>
+        <Button android:id="@+id/btn_remove_clip"
+            android:layout_width="match_parent" android:layout_height="44dp"
+            android:text="Hapus klip terakhir" android:textColor="#FF5252" android:textSize="13sp"
+            android:backgroundTint="#1A212B" android:enabled="false" android:layout_marginTop="6dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Trim hanya berlaku untuk klip pertama. Kecepatan dan filter berlaku untuk semua klip."
+            android:textColor="#8B95A3" android:textSize="11sp" android:layout_marginTop="6dp"/>
+    </LinearLayout>
+
+    <!-- Speed -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_card_rounded"
+        android:padding="14dp" android:layout_marginBottom="12dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="KECEPATAN" android:textColor="#00E5FF" android:textSize="11sp"
+            android:textStyle="bold" android:letterSpacing="0.12" android:drawableStart="@drawable/bar_cyan"
+            android:drawablePadding="8dp" android:layout_marginBottom="8dp"/>
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:scrollbars="none">
+            <RadioGroup android:id="@+id/rg_speed"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:enabled="false">
+                <RadioButton android:id="@+id/rb_speed_05"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="0.5x" android:textColor="#FFFFFF" android:buttonTint="#FF6B35"
+                    android:paddingEnd="12dp"/>
+                <RadioButton android:id="@+id/rb_speed_075"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="0.75x" android:textColor="#FFFFFF" android:buttonTint="#FF6B35"
+                    android:paddingEnd="12dp"/>
+                <RadioButton android:id="@+id/rb_speed_10"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="1x" android:textColor="#FFFFFF" android:buttonTint="#FF6B35"
+                    android:checked="true" android:paddingEnd="12dp"/>
+                <RadioButton android:id="@+id/rb_speed_125"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="1.25x" android:textColor="#FFFFFF" android:buttonTint="#FF6B35"
+                    android:paddingEnd="12dp"/>
+                <RadioButton android:id="@+id/rb_speed_15"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="1.5x" android:textColor="#FFFFFF" android:buttonTint="#FF6B35"
+                    android:paddingEnd="12dp"/>
+                <RadioButton android:id="@+id/rb_speed_20"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="2x" android:textColor="#FFFFFF" android:buttonTint="#FF6B35"/>
+            </RadioGroup>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- Filter -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_card_rounded"
+        android:padding="14dp" android:layout_marginBottom="12dp">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="FILTER WARNA" android:textColor="#FF6B35" android:textSize="11sp"
+            android:textStyle="bold" android:letterSpacing="0.12" android:drawableStart="@drawable/bar_orange"
+            android:drawablePadding="8dp" android:layout_marginBottom="8dp"/>
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:scrollbars="none">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button android:id="@+id/btn_filter_normal"
+                    android:layout_width="wrap_content" android:layout_height="44dp"
+                    android:text="Normal" android:textColor="#FFFFFF" android:textSize="13sp"
+                    android:backgroundTint="#FF6B35" android:enabled="false"/>
+                <Button android:id="@+id/btn_filter_hangat"
+                    android:layout_width="wrap_content" android:layout_height="44dp"
+                    android:text="Hangat" android:textColor="#FFFFFF" android:textSize="13sp"
+                    android:backgroundTint="#1A212B" android:enabled="false" android:layout_marginStart="8dp"/>
+                <Button android:id="@+id/btn_filter_dingin"
+                    android:layout_width="wrap_content" android:layout_height="44dp"
+                    android:text="Dingin" android:textColor="#FFFFFF" android:textSize="13sp"
+                    android:backgroundTint="#1A212B" android:enabled="false" android:layout_marginStart="8dp"/>
+                <Button android:id="@+id/btn_filter_bw"
+                    android:layout_width="wrap_content" android:layout_height="44dp"
+                    android:text="Hitam-Putih" android:textColor="#FFFFFF" android:textSize="13sp"
+                    android:backgroundTint="#1A212B" android:enabled="false" android:layout_marginStart="8dp"/>
+                <Button android:id="@+id/btn_filter_vivid"
+                    android:layout_width="wrap_content" android:layout_height="44dp"
+                    android:text="Vivid" android:textColor="#FFFFFF" android:textSize="13sp"
+                    android:backgroundTint="#1A212B" android:enabled="false" android:layout_marginStart="8dp"/>
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- Export -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_card_rounded"
+        android:padding="14dp" android:layout_marginBottom="20dp">
+        <ProgressBar android:id="@+id/progress_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:max="100" android:progress="0" android:progressTint="#FF6B35"/>
+        <TextView android:id="@+id/tv_progress"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Siap" android:textColor="#8B95A3" android:textSize="12sp"
+            android:layout_marginTop="6dp" android:layout_marginBottom="10dp"/>
+        <Button android:id="@+id/btn_export"
+            android:layout_width="match_parent" android:layout_height="52dp"
+            android:text="⬇ Export Video" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold"
+            android:backgroundTint="#FF6B35" android:enabled="false"/>
+        <TextView android:id="@+id/tv_status"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Hasil tersimpan di Movies/ArkaelManager"
+            android:textColor="#8B95A3" android:textSize="11sp" android:layout_marginTop="8dp"/>
+    </LinearLayout>
+
+</LinearLayout>
+</ScrollView>
