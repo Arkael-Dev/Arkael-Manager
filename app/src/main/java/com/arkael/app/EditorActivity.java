@@ -20,11 +20,15 @@ import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.VideoView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.ui.PlayerView;
 
 import com.arthenica.ffmpegkit.FFmpegKit;
 import com.arthenica.ffmpegkit.ReturnCode;
@@ -48,6 +52,10 @@ import java.util.Locale;
  * Alur: video yang dipilih disalin dulu ke cache (supaya FFmpeg bisa
  * membaca file path biasa), lalu diekspor ke file temp dan disimpan
  * ke galeri via MediaStore (Movies/ArkaelManager).
+ *
+ * Preview memakai ExoPlayer (bukan VideoView): VideoView/MediaPlayer
+ * bisa force-close di sebagian HP saat memutar video tertentu, sedangkan
+ * ExoPlayer melaporkan error lewat listener sehingga aplikasi tetap hidup.
  */
 public class EditorActivity extends AppCompatActivity {
 
@@ -96,7 +104,10 @@ public class EditorActivity extends AppCompatActivity {
         void onFile(File file);
     }
 
-    private VideoView videoView;
+    private PlayerView playerView;
+    private ExoPlayer player;
+    private boolean playerReady = false;
+    private boolean needInitialSeek = false;
     private TextView tvPosition, tvVideoInfo, tvStartLabel, tvEndLabel, tvClipList, tvProgress, tvStatus;
     private SeekBar sbStart, sbEnd;
     private Button btnPlayPause, btnPickVideo, btnSplit, btnAddClip, btnRemoveClip, btnExport;
@@ -123,7 +134,7 @@ public class EditorActivity extends AppCompatActivity {
     private final Runnable positionUpdater = new Runnable() {
         @Override public void run() {
             updatePosition();
-            if (videoView != null && videoView.isPlaying()) uiHandler.postDelayed(this, 500);
+            if (player != null && player.isPlaying()) uiHandler.postDelayed(this, 500);
         }
     };
 
@@ -134,7 +145,34 @@ public class EditorActivity extends AppCompatActivity {
         getWindow().setStatusBarColor(Color.parseColor("#0A0D12"));
         getWindow().setNavigationBarColor(Color.parseColor("#0A0D12"));
 
-        videoView = findViewById(R.id.video_view);
+        playerView = findViewById(R.id.player_view);
+        player = new ExoPlayer.Builder(this).build();
+        playerView.setPlayer(player);
+        player.addListener(new Player.Listener() {
+            @Override public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_READY) {
+                    playerReady = true;
+                    if (needInitialSeek) {
+                        needInitialSeek = false;
+                        player.seekTo(trimStartSec * 1000L);
+                    }
+                    updatePosition();
+                } else if (state == Player.STATE_ENDED) {
+                    // Video habis: kembali ke awal area trim, jangan ngulang sendiri.
+                    player.seekTo(trimStartSec * 1000L);
+                    player.pause();
+                    btnPlayPause.setText("▶ Putar");
+                    updatePosition();
+                }
+            }
+            @Override public void onPlayerError(PlaybackException error) {
+                playerReady = false;
+                btnPlayPause.setText("▶ Putar");
+                uiHandler.removeCallbacks(positionUpdater);
+                toast("Video tidak bisa diputar di HP ini (" + error.getErrorCodeName() + ")");
+                tvStatus.setText("Video tidak bisa diputar di HP ini, coba video lain");
+            }
+        });
         tvPosition = findViewById(R.id.tv_position);
         tvVideoInfo = findViewById(R.id.tv_video_info);
         tvStartLabel = findViewById(R.id.tv_start_label);
@@ -187,7 +225,7 @@ public class EditorActivity extends AppCompatActivity {
                     sbEnd.setProgress(trimEndSec);
                 }
                 updateTrimLabels();
-                if (videoView != null) videoView.seekTo(trimStartSec * 1000);
+                if (player != null && playerReady) player.seekTo(trimStartSec * 1000L);
             }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
@@ -220,24 +258,14 @@ public class EditorActivity extends AppCompatActivity {
             filterButtons[i].setOnClickListener(v -> selectFilter(idx));
         }
 
-        videoView.setOnPreparedListener(mp -> {
-            videoView.seekTo(trimStartSec * 1000);
-            updatePosition();
-        });
-        videoView.setOnCompletionListener(mp -> {
-            btnPlayPause.setText("▶ Putar");
-            videoView.seekTo(trimStartSec * 1000);
-            updatePosition();
-        });
-
         refreshControls();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        if (videoView != null && videoView.isPlaying()) {
-            videoView.pause();
+        if (player != null && player.isPlaying()) {
+            player.pause();
             btnPlayPause.setText("▶ Putar");
         }
         uiHandler.removeCallbacks(positionUpdater);
@@ -247,6 +275,10 @@ public class EditorActivity extends AppCompatActivity {
     protected void onDestroy() {
         FFmpegKit.cancel();
         uiHandler.removeCallbacks(positionUpdater);
+        if (player != null) {
+            player.release();
+            player = null;
+        }
         super.onDestroy();
     }
 
@@ -319,7 +351,10 @@ public class EditorActivity extends AppCompatActivity {
         sbStart.setProgress(0);
         sbEnd.setProgress(durationSec);
         updateTrimLabels();
-        videoView.setVideoPath(clip.file.getAbsolutePath());
+        playerReady = false;
+        needInitialSeek = true;
+        player.setMediaItem(MediaItem.fromUri(Uri.fromFile(clip.file)));
+        player.prepare();
         tvVideoInfo.setText(clip.name + " • " + fmtTime(durationSec)
                 + (clip.hasAudio ? "" : " • tanpa audio"));
         refreshClipList();
@@ -368,17 +403,21 @@ public class EditorActivity extends AppCompatActivity {
     // ------------------------- Preview -------------------------
 
     private void togglePlayPause() {
-        if (clips.isEmpty()) return;
-        if (videoView.isPlaying()) {
-            videoView.pause();
+        if (clips.isEmpty() || player == null) return;
+        if (!playerReady) {
+            toast("Video masih dimuat, tunggu sebentar");
+            return;
+        }
+        if (player.isPlaying()) {
+            player.pause();
             btnPlayPause.setText("▶ Putar");
             uiHandler.removeCallbacks(positionUpdater);
         } else {
-            int pos = videoView.getCurrentPosition();
-            if (pos < trimStartSec * 1000 || pos >= trimEndSec * 1000) {
-                videoView.seekTo(trimStartSec * 1000);
+            long pos = player.getCurrentPosition();
+            if (pos < trimStartSec * 1000L || pos >= trimEndSec * 1000L) {
+                player.seekTo(trimStartSec * 1000L);
             }
-            videoView.start();
+            player.play();
             btnPlayPause.setText("⏸ Jeda");
             uiHandler.post(positionUpdater);
         }
@@ -386,11 +425,11 @@ public class EditorActivity extends AppCompatActivity {
     }
 
     private void updatePosition() {
-        if (videoView == null || clips.isEmpty()) return;
-        int posSec = videoView.getCurrentPosition() / 1000;
+        if (player == null || clips.isEmpty()) return;
+        int posSec = (int) (player.getCurrentPosition() / 1000);
         // Preview berputar di dalam area trim.
-        if (videoView.isPlaying() && posSec >= trimEndSec) {
-            videoView.seekTo(trimStartSec * 1000);
+        if (player.isPlaying() && posSec >= trimEndSec) {
+            player.seekTo(trimStartSec * 1000L);
             posSec = trimStartSec;
         }
         tvPosition.setText(fmtTime(posSec) + " / " + fmtTime(durationSec));
@@ -433,7 +472,7 @@ public class EditorActivity extends AppCompatActivity {
 
     private void onSplitClicked() {
         if (clips.isEmpty() || exporting) return;
-        int posSec = videoView.getCurrentPosition() / 1000;
+        int posSec = player == null ? 0 : (int) (player.getCurrentPosition() / 1000);
         if (posSec <= trimStartSec || posSec >= trimEndSec) {
             toast("Putar dulu ke titik potong di dalam area trim");
             return;

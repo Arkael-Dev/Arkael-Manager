@@ -13,6 +13,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Editor Video: preview video tidak lagi force-close saat diputar. Pemutar diganti dari VideoView ke ExoPlayer (sudah dipakai aplikasi untuk pemutar YouTube) — kalau ada video yang tidak bisa diputar, muncul pesan error, aplikasi tetap jalan.
+
 ### Added
 - Editor Video (Phase 1, ala CapCut): potong (trim), bagi (split), gabung (merge), kecepatan 0.5x–2x, dan filter warna (Normal, Hangat, Dingin, Hitam-Putih, Vivid). Hasil tersimpan di Movies/ArkaelManager. Render memakai FFmpeg (ffmpeg-kit).
 
