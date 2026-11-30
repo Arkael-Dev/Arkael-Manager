@@ -86,14 +86,14 @@ public class EditorActivity extends AppCompatActivity {
         }
     }
 
-    /** Satu pekerjaan export (perintah FFmpeg + info progress + nama hasil). */
+    /** Satu pekerjaan export (argumen FFmpeg + info progress + nama hasil). */
     private static class ExportJob {
-        final String command;
+        final String[] args;
         final long totalMs;
         final File outFile;
         final String displayName;
-        ExportJob(String command, long totalMs, File outFile, String displayName) {
-            this.command = command;
+        ExportJob(String[] args, long totalMs, File outFile, String displayName) {
+            this.args = args;
             this.totalMs = totalMs;
             this.outFile = outFile;
             this.displayName = displayName;
@@ -129,6 +129,8 @@ public class EditorActivity extends AppCompatActivity {
     private int cacheCounter = 0;
 
     private final List<ExportJob> exportQueue = new ArrayList<>();
+    /** Baris log FFmpeg terakhir, ditampilkan kalau export gagal (untuk diagnosa). */
+    private String lastFfmpegLog = "";
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private final Runnable positionUpdater = new Runnable() {
@@ -273,7 +275,7 @@ public class EditorActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        FFmpegKit.cancel();
+        try { FFmpegKit.cancel(); } catch (Throwable ignored) {}
         uiHandler.removeCallbacks(positionUpdater);
         if (player != null) {
             player.release();
@@ -458,9 +460,9 @@ public class EditorActivity extends AppCompatActivity {
         if (clips.size() == 1) {
             Clip c = clips.get(0);
             File out = tempOutFile();
-            String cmd = buildSingleCommand(c, trimStartSec, trimEndSec, out);
+            String[] args = buildSingleCommand(c, trimStartSec, trimEndSec, out);
             long totalMs = (long) ((trimEndSec - trimStartSec) * 1000L / speed);
-            exportQueue.add(new ExportJob(cmd, totalMs, out, "arkael_edit_" + stamp + ".mp4"));
+            exportQueue.add(new ExportJob(args, totalMs, out, "arkael_edit_" + stamp + ".mp4"));
         } else {
             File out = tempOutFile();
             ExportJob job = buildMergeJob(stamp, out);
@@ -494,7 +496,7 @@ public class EditorActivity extends AppCompatActivity {
 
     private void cancelExport() {
         exportQueue.clear();
-        FFmpegKit.cancel();
+        try { FFmpegKit.cancel(); } catch (Throwable ignored) {}
         tvStatus.setText("Export dibatalkan");
     }
 
@@ -508,38 +510,61 @@ public class EditorActivity extends AppCompatActivity {
         progressBar.setProgress(0);
         tvProgress.setText("Mengekspor: " + job.displayName + " (0%)");
         tvStatus.setText("Mengekspor " + job.displayName + "...");
-        FFmpegKit.executeAsync(job.command,
-                session -> {
-                    if (ReturnCode.isSuccess(session.getReturnCode())) {
-                        saveToGalleryAsync(job);
-                    } else if (ReturnCode.isCancel(session.getReturnCode())) {
+        lastFfmpegLog = "";
+        try {
+            FFmpegKit.executeAsync(job.args,
+                    session -> {
+                        if (ReturnCode.isSuccess(session.getReturnCode())) {
+                            saveToGalleryAsync(job);
+                        } else if (ReturnCode.isCancel(session.getReturnCode())) {
+                            runOnUiThread(() -> {
+                                exportQueue.clear();
+                                setExporting(false);
+                                progressBar.setProgress(0);
+                                tvProgress.setText("Dibatalkan");
+                                tvStatus.setText("Export dibatalkan");
+                            });
+                        } else {
+                            runOnUiThread(() -> {
+                                exportQueue.clear();
+                                setExporting(false);
+                                progressBar.setProgress(0);
+                                tvProgress.setText("Gagal");
+                                tvStatus.setText("Export gagal (kode " + session.getReturnCode() + "). "
+                                        + shortLog(lastFfmpegLog));
+                                toast("Export gagal");
+                            });
+                        }
+                    },
+                    log -> { lastFfmpegLog = log.getMessage(); },
+                    statistics -> {
+                        final int pct = (int) Math.min(100,
+                                statistics.getTime() * 100L / Math.max(1, job.totalMs));
                         runOnUiThread(() -> {
-                            exportQueue.clear();
-                            setExporting(false);
-                            progressBar.setProgress(0);
-                            tvProgress.setText("Dibatalkan");
-                            tvStatus.setText("Export dibatalkan");
+                            progressBar.setProgress(pct);
+                            tvProgress.setText("Mengekspor: " + job.displayName + " (" + pct + "%)");
                         });
-                    } else {
-                        runOnUiThread(() -> {
-                            exportQueue.clear();
-                            setExporting(false);
-                            progressBar.setProgress(0);
-                            tvProgress.setText("Gagal");
-                            tvStatus.setText("Export gagal (kode " + session.getReturnCode() + "). Coba lagi.");
-                            toast("Export gagal");
-                        });
-                    }
-                },
-                log -> { /* log FFmpeg tersedia di logcat; tidak ditampilkan ke user */ },
-                statistics -> {
-                    final int pct = (int) Math.min(100,
-                            statistics.getTime() * 100L / Math.max(1, job.totalMs));
-                    runOnUiThread(() -> {
-                        progressBar.setProgress(pct);
-                        tvProgress.setText("Mengekspor: " + job.displayName + " (" + pct + "%)");
                     });
-                });
+        } catch (Throwable t) {
+            // FFmpeg gagal jalan (mis. library native tidak bisa dimuat):
+            // jangan sampai aplikasi ketutup, tampilkan saja penyebabnya.
+            exportQueue.clear();
+            setExporting(false);
+            progressBar.setProgress(0);
+            tvProgress.setText("Gagal");
+            String why = t.getClass().getSimpleName()
+                    + (t.getMessage() != null ? ": " + t.getMessage() : "");
+            tvStatus.setText("Export tidak bisa jalan: " + why);
+            toast("Export tidak bisa jalan");
+        }
+    }
+
+    /** Potong baris log FFmpeg supaya muat ditampilkan di layar. */
+    private static String shortLog(String s) {
+        if (s == null) return "";
+        s = s.trim();
+        if (s.length() > 160) s = s.substring(s.length() - 160);
+        return s;
     }
 
     private void setExporting(boolean on) {
@@ -550,22 +575,47 @@ public class EditorActivity extends AppCompatActivity {
 
     // ------------------------- Perintah FFmpeg -------------------------
 
-    /** Perintah untuk 1 klip: trim + kecepatan + filter. */
-    private String buildSingleCommand(Clip clip, int startSec, int endSec, File out) {
-        StringBuilder cmd = new StringBuilder();
-        cmd.append("-i '").append(clip.file.getAbsolutePath()).append("' ");
-        cmd.append("-ss ").append(startSec).append(" -to ").append(endSec).append(" ");
+    /** Argumen FFmpeg untuk 1 klip: trim + kecepatan + filter.
+     *  Dikirim sebagai array (bukan satu string) supaya tidak ada risiko
+     *  salah parsing tanda kutip di nama file. */
+    private String[] buildSingleCommand(Clip clip, int startSec, int endSec, File out) {
+        List<String> a = new ArrayList<>();
+        a.add("-i");
+        a.add(clip.file.getAbsolutePath());
+        a.add("-ss");
+        a.add(String.valueOf(startSec));
+        a.add("-to");
+        a.add(String.valueOf(endSec));
         String vf = videoFilter(false);
-        if (!vf.isEmpty()) cmd.append("-vf \"").append(vf).append("\" ");
-        if (clip.hasAudio) {
-            if (speed != 1.0) cmd.append("-af \"atempo=").append(speedStr()).append("\" ");
-            cmd.append("-c:a aac -b:a 128k ");
-        } else {
-            cmd.append("-an ");
+        if (!vf.isEmpty()) {
+            a.add("-vf");
+            a.add(vf);
         }
-        cmd.append("-c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p ");
-        cmd.append("-movflags +faststart -y '").append(out.getAbsolutePath()).append("'");
-        return cmd.toString();
+        if (clip.hasAudio) {
+            if (speed != 1.0) {
+                a.add("-af");
+                a.add("atempo=" + speedStr());
+            }
+            a.add("-c:a");
+            a.add("aac");
+            a.add("-b:a");
+            a.add("128k");
+        } else {
+            a.add("-an");
+        }
+        a.add("-c:v");
+        a.add("libx264");
+        a.add("-preset");
+        a.add("veryfast");
+        a.add("-crf");
+        a.add("23");
+        a.add("-pix_fmt");
+        a.add("yuv420p");
+        a.add("-movflags");
+        a.add("+faststart");
+        a.add("-y");
+        a.add(out.getAbsolutePath());
+        return a.toArray(new String[0]);
     }
 
     /** Pekerjaan merge: daftar concat + trim klip pertama + kecepatan + filter. */
@@ -595,19 +645,41 @@ public class EditorActivity extends AppCompatActivity {
             }
             totalMs = (long) (totalMs / speed);
 
-            StringBuilder cmd = new StringBuilder();
-            cmd.append("-f concat -safe 0 -i '").append(listFile.getAbsolutePath()).append("' ");
-            cmd.append("-vf \"").append(videoFilter(true)).append("\" ");
+            List<String> a = new ArrayList<>();
+            a.add("-f");
+            a.add("concat");
+            a.add("-safe");
+            a.add("0");
+            a.add("-i");
+            a.add(listFile.getAbsolutePath());
+            a.add("-vf");
+            a.add(videoFilter(true));
             if (allHaveAudio) {
-                if (speed != 1.0) cmd.append("-af \"atempo=").append(speedStr()).append("\" ");
-                cmd.append("-c:a aac -b:a 128k ");
+                if (speed != 1.0) {
+                    a.add("-af");
+                    a.add("atempo=" + speedStr());
+                }
+                a.add("-c:a");
+                a.add("aac");
+                a.add("-b:a");
+                a.add("128k");
             } else {
                 // Salah satu klip tanpa audio: hasil merge tanpa audio supaya concat tetap jalan.
-                cmd.append("-an ");
+                a.add("-an");
             }
-            cmd.append("-c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p ");
-            cmd.append("-movflags +faststart -y '").append(out.getAbsolutePath()).append("'");
-            return new ExportJob(cmd.toString(), totalMs, out, "arkael_edit_" + stamp + "_merge.mp4");
+            a.add("-c:v");
+            a.add("libx264");
+            a.add("-preset");
+            a.add("veryfast");
+            a.add("-crf");
+            a.add("23");
+            a.add("-pix_fmt");
+            a.add("yuv420p");
+            a.add("-movflags");
+            a.add("+faststart");
+            a.add("-y");
+            a.add(out.getAbsolutePath());
+            return new ExportJob(a.toArray(new String[0]), totalMs, out, "arkael_edit_" + stamp + "_merge.mp4");
         } catch (Exception e) {
             toast("Gagal menyiapkan merge: " + e.getMessage());
             return null;
